@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Test inputs / outputs (keep repo lean; user provides assets)
+examples/
+*.png
+!docs/**/*.png
+
+# Downloaded models
+.u2net/
+
+# Gradio
+flagged/
+gradio_cached_examples/
+
+# Logs
+*.log

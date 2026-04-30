@@ -1,0 +1,5 @@
+rembg[cpu]>=2.0.65
+pillow>=10.3
+numpy>=1.26
+onnxruntime>=1.17
+gradio>=4.44
