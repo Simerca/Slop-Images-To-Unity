@@ -53,6 +53,9 @@ def process(
     decontaminate: bool,
     detect_holes: bool,
     bg_tolerance: float,
+    detect_method: str,
+    separation_distance: int,
+    grid_size_str: str,
     alpha_threshold: int,
     shadow_padding: int,
     min_area: int,
@@ -79,11 +82,22 @@ def process(
     )
 
     progress(0.55, desc="Detecting sprites…")
+    grid_size = None
+    if detect_method == "grid":
+        try:
+            gw, gh = (int(v) for v in grid_size_str.lower().split("x"))
+            grid_size = (gw, gh)
+        except Exception:
+            raise gr.Error(f"Grid size must be 'WxH' (got {grid_size_str!r}).")
+
     sprites = detect_sprites(
         cutout,
+        method=detect_method,
         core_alpha_threshold=alpha_threshold,
         shadow_padding=shadow_padding,
         min_area=min_area,
+        separation_distance=separation_distance,
+        grid_size=grid_size,
     )
 
     if not sprites:
@@ -160,7 +174,26 @@ with gr.Blocks(title="AssetsMaker") as demo:
                     label="BG color tolerance",
                 )
 
-            with gr.Accordion("Sprite detection", open=False):
+            with gr.Accordion("Sprite detection", open=True):
+                detect_method = gr.Radio(
+                    choices=["components", "watershed", "grid"],
+                    value="components",
+                    label="Method",
+                    info=(
+                        "components = isolated sprites only. "
+                        "watershed = splits touching sprites. "
+                        "grid = fixed-cell tilemap."
+                    ),
+                )
+                separation_distance = gr.Slider(
+                    4, 200, value=24, step=2,
+                    label="Watershed separation distance (px)",
+                    info="≈ expected sprite half-size. Smaller = more splits.",
+                )
+                grid_size_str = gr.Textbox(
+                    value="64x64", label="Grid cell size (WxH)",
+                    info="Used only when method = grid.",
+                )
                 alpha_threshold = gr.Slider(
                     1, 200, value=80, step=1,
                     label="Alpha threshold",
@@ -227,6 +260,7 @@ with gr.Blocks(title="AssetsMaker") as demo:
         inputs=[
             input_img, model, edge_sharpen, sharpen_strength,
             decontaminate, detect_holes, bg_tolerance,
+            detect_method, separation_distance, grid_size_str,
             alpha_threshold, shadow_padding, min_area,
             atlas_padding, atlas_max_width, atlas_pow2, size_tolerance,
         ],

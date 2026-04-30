@@ -28,6 +28,16 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Atlas max width before wrapping (default 2048)")
     p.add_argument("--no-pow2", action="store_true",
                    help="Disable padding atlas dimensions to next power of 2")
+    p.add_argument("--method", default="components",
+                   choices=["components", "watershed", "grid"],
+                   help="Sprite isolation strategy (default: components)")
+    p.add_argument("--separation-distance", type=int, default=24,
+                   help="watershed: min distance between sprite centers, ~ "
+                        "expected sprite half-size (default 24)")
+    p.add_argument("--grid-size", default=None,
+                   help="grid: cell size 'WxH' (e.g. '64x64')")
+    p.add_argument("--grid-origin", default="0,0",
+                   help="grid: origin offset 'X,Y' (default 0,0)")
     p.add_argument("--alpha-threshold", type=int, default=80,
                    help="Alpha threshold for sprite-core detection (default 80)")
     p.add_argument("--shadow-padding", type=int, default=6,
@@ -48,12 +58,31 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: input not found: {args.input}", file=sys.stderr)
         return 2
 
+    grid_size = None
+    grid_origin = (0, 0)
+    if args.method == "grid":
+        if not args.grid_size:
+            print("error: --grid-size 'WxH' is required when --method grid", file=sys.stderr)
+            return 2
+        try:
+            gw, gh = (int(v) for v in args.grid_size.lower().split("x"))
+            grid_size = (gw, gh)
+            ox, oy = (int(v) for v in args.grid_origin.split(","))
+            grid_origin = (ox, oy)
+        except Exception:
+            print(f"error: invalid --grid-size or --grid-origin", file=sys.stderr)
+            return 2
+
     t0 = time.perf_counter()
     sprites = detect_sprites(
         args.input,
+        method=args.method,
         core_alpha_threshold=args.alpha_threshold,
         shadow_padding=args.shadow_padding,
         min_area=args.min_area,
+        separation_distance=args.separation_distance,
+        grid_size=grid_size,
+        grid_origin=grid_origin,
     )
     t_detect = time.perf_counter() - t0
 

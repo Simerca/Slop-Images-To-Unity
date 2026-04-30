@@ -50,9 +50,19 @@ collapsible accordions on the left.
 
 ## How the atlas is laid out
 
-- Connected-component labelling at a high alpha threshold isolates each
-  sprite without bridging neighbours through faint shadow pixels.
-- Each bbox is padded by a few px to recapture the full drop shadow.
+Three sprite-isolation strategies — pick the one that matches your input:
+
+- **`components`** — connected-component labelling on the alpha. Fast, robust
+  when sprites are visibly separated.
+- **`watershed`** — distance-transform peaks seed a watershed segmentation.
+  Splits sprites that touch pixel-to-pixel (game tilesets, composite scenes).
+  Tune `--separation-distance` to the expected sprite half-size.
+- **`grid`** — uniform cell slicing (`--grid-size 64x64`). For tilemaps where
+  every cell is a sprite even when cells share borders.
+
+After isolation, every method shares the same packer:
+
+- Bbox is padded by a few px to recapture the full drop shadow.
 - Sprites are bucketed by native size (±10 % tolerance). Each bucket is a
   uniform grid, buckets stack top-down (largest cell first).
 - **No resize, no rotation, no trim** — native sizes are preserved exactly.
@@ -87,6 +97,6 @@ app.py        # Gradio UI
   brown) are part of the silhouette to BiRefNet and stay opaque. Pure
   colour-based hole detection would harm objects of similar colour. A
   proper fix needs SAM-style point prompts or per-asset colour rules.
-- Sprites that touch each other in the source are detected as a single
-  component. Watershed-based separation on the alpha gradient would handle
-  this — not implemented yet.
+- Game tilesets where sprites touch pixel-to-pixel need `--method watershed`
+  (or `--method grid` if it's a uniform tilemap). The default `components`
+  method merges them into single big blobs.
